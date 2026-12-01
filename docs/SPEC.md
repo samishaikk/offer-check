@@ -1,0 +1,52 @@
+# Offer Check: Specification (v1)
+
+## Problem
+Freshers in India receive fake job offers on WhatsApp, Telegram and email.
+Common patterns: a "registration fee", task-based earning, fake HR emails from Gmail,
+look-alike company domains. Most people can't easily tell these apart from real offers.
+
+## Goal
+A user submits a suspicious message and gets back a risk score with clear reasons,
+plus what to do next.
+
+## Inputs (v1)
+- `text`: pasted WhatsApp/Telegram/SMS message (max 5,000 characters)
+- `email`: email body including the `From:` line
+- `url`: link to a job post or career page
+- PDF offer letters: planned for v1.1
+
+## Output
+- `score` (0–100), `verdict` (low / suspicious / high_risk)
+- `signals`: each finding with its points and the evidence text
+- `advice`: next step (e.g. report at cybercrime.gov.in or call 1930)
+
+## Signals (v1, starting weights; to be tuned on labelled data)
+| Code | Catches | Points |
+|---|---|---|
+| FEE_REQUEST | registration / training / deposit fee | +35 |
+| TASK_EARNING | "like videos", "rate hotels", daily earning | +30 |
+| LOOKALIKE_DOMAIN | domain imitating a known company | +30 |
+| BLOCKLISTED_ENTITY | UPI/phone/domain confirmed by community reports | +40 |
+| FREE_EMAIL_CLAIMS_COMPANY | Gmail/Yahoo sender claims a known company | +20 |
+| NO_INTERVIEW | "direct selection", "no interview" | +15 |
+| UNREALISTIC_PAY | very high pay for little work | +15 |
+| PERSONAL_DOCS_EARLY | Aadhaar/PAN/bank details before any offer | +15 |
+| NEW_DOMAIN | domain younger than 90 days | +15 |
+| URGENCY | "within 24 hours", "limited seats" | +10 |
+| UPI_ID_PRESENT | payment handle inside a job message | +10 |
+| CHAT_REDIRECT | "join our Telegram group" | +10 |
+| NO_MX_RECORD | domain can't receive email | +10 |
+| OFFICIAL_DOMAIN_MATCH | sender domain matches the company's real domain | −20 |
+| ML_SCORE | model probability × 25 | 0–25 |
+
+Score is clamped to 0–100.
+Bands: 0–29 low · 30–59 suspicious · 60–100 high_risk.
+
+## Non-goals
+- Not a final judgement: the system warns, it doesn't accuse.
+- No scraping of job portals.
+- No storing of messages beyond 30 days.
+
+## Data model (summary)
+Check, Signal, Entity, Report, BlocklistEntry, KnownCompany, ModelVersion.
+See DECISIONS.md for the reasoning behind key choices.
