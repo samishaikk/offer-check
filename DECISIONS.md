@@ -1,0 +1,52 @@
+# Decisions Log
+
+Each entry: what I decided, why, and what I gave up.
+
+## 1. Django 5.2 LTS instead of 6.0 .
+- **Why:** long-term support, stable docs, all packages support it.
+- **Trade-off:** miss the newest 6.x features. Not needed for this project.
+
+## 2. Postgres and Redis run in Docker, not installed on Windows .
+- **Why:** exact versions, one command to start, the same setup works in CI and production.
+- **Trade-off:** Docker Desktop must be running while developing.
+
+## 3. All config comes from environment variables .
+- **Why:** secrets stay out of Git; the same code runs locally, in CI and in production.
+- `DEBUG` defaults to `False`, so a missing setting fails safe, not open.
+
+## 4. Detection logic is a pure-Python package, separate from Django .
+- **Why:** unit tests run in milliseconds without a database; logic could be reused in a CLI.
+- **Trade-off:** a little extra code to pass data between Django and the engine.
+
+## 5. UUID primary key for checks .
+- **Why:** sequential IDs (/checks/1, /checks/2) would let anyone read other people's messages.
+
+## 6. Rules first, ML as one extra signal .
+- **Why:** rules are explainable and work with little data. The public fake-job dataset is
+  US job postings, not Indian WhatsApp messages, so ML alone isn't trustworthy here.
+- **Model choice:** TF-IDF + logistic regression: explainable, fast, suits small data.
+
+## 7. Checks run in the background with Celery (planned, 2026-12-01)
+- **Why:** domain lookups can be slow; Telegram expects a quick webhook response.
+  The API returns 202 with an ID, and a worker does the slow part.
+
+## 8. Privacy by default.
+- Telegram IDs and IPs are stored hashed.
+- Raw messages are deleted after 30 days; scores and signals are kept.
+
+## 9. Store times in UTC, display in IST.
+- `USE_TZ = True` with `TIME_ZONE = "Asia/Kolkata"`.
+
+## 10. Docker Postgres on port 5433.
+- **Why:** a local Windows Postgres already used 5432, so Django was connecting to the
+  wrong server and failing auth.
+
+---
+
+# Problems I hit
+
+## Wrong pip on Windows .
+- **Symptom:** `pip install django>=5.2` failed; pip only saw Django up to 4.2.
+- **Cause:** a plain `pip install --upgrade pip` half-failed on Windows, leaving a broken
+  `~ip-24.0.dist-info` folder. Plain `pip` then resolved to my old Python 3.9.
+- **Fix:** deleted the leftover; now always use `python -m pip`.
