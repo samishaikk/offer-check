@@ -41,6 +41,10 @@ Each entry: what I decided, why, and what I gave up.
 - **Why:** a local Windows Postgres already used 5432, so Django was connecting to the
   wrong server and failing auth.
 
+## 11. Core model named `Scan`, not `Check` 
+- **Why:** a foreign key field named `check` would shadow Django's built-in `Model.check()`
+  method, which Django uses for system checks.
+
 ---
 
 # Problems I hit

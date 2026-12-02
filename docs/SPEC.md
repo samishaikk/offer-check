@@ -48,5 +48,5 @@ Bands: 0–29 low · 30–59 suspicious · 60–100 high_risk.
 - No storing of messages beyond 30 days.
 
 ## Data model (summary)
-Check, Signal, Entity, Report, BlocklistEntry, KnownCompany, ModelVersion.
+Scan, Signal, Entity, Report, BlocklistEntry, KnownCompany, ModelVersion.
 See DECISIONS.md for the reasoning behind key choices.
