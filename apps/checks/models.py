@@ -24,7 +24,6 @@ class Entity(models.Model):
     
 
 class Scan(models.Model):
-    
     class Source(models.TextChoices):
         WEB = 'web','Web'
         API = 'api','API'
@@ -55,6 +54,13 @@ class Scan(models.Model):
     verdict = models.CharField(max_length=12, choices=Verdict.choices, blank=True)
     error = models.TextField(blank=True)
     client_hash = models.CharField(max_length=64, blank=True)  # hashed IP / Telegram ID
+    model_version = models.ForeignKey(
+        'ModelVersion',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='scans',
+    )
     entities = models.ManyToManyField(Entity, related_name="scans", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -84,3 +90,36 @@ class Signal(models.Model):
         
     def __str__(self):
         return f"{self.code} ({self.points:+d})"
+
+class KnownCompany(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    aliases = models.JSONField(default=list, blank=True)  # e.g.["tcs", "tata consultancy services"]
+    official_domains = models.JSONField(default=list, blank=True)  # e.g. ["tcs.com"]
+
+    class Meta:
+        verbose_name_plural = "known companies"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ModelVersion(models.Model):
+    version = models.CharField(max_length=20, unique=True)  
+    file_path = models.CharField(max_length=255)
+    metrics = models.JSONField(default=dict, blank=True)  
+    is_active = models.BooleanField(default=False)
+    trained_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["is_active"],
+                condition=models.Q(is_active=True),
+                name="only_one_active_model",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.version}{' (active)' if self.is_active else ''}"
