@@ -55,6 +55,19 @@ Each entry: what I decided, why, and what I gave up.
 
 ## 14. Known companies loaded from a fixture file (2026-12-02)
 - **Why:** version-controlled and reproducible after a database reset.
+
+## 15. POST /api/scans/ returns 202, not 201 (2026-12-02)
+- Processing happens in the background; 202 means "accepted, not finished".
+  The response includes a status_url to poll.
+
+## 16. Input validated with a plain Serializer, not a ModelSerializer (2026-12-02)
+- Clients can only send `input_type` and `content`; they can never set status, score or verdict.
+- The API never returns the original message text.
+
+## 17. IPs stored as HMAC-SHA256 with a separate key (2026-12-02)
+- A plain hash of an IP is reversible by brute force (only ~4 billion IPv4 addresses).
+
+
 ---
 
 # Problems I hit
