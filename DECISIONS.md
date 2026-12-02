@@ -45,6 +45,16 @@ Each entry: what I decided, why, and what I gave up.
 - **Why:** a foreign key field named `check` would shadow Django's built-in `Model.check()`
   method, which Django uses for system checks.
 
+## 12. Only one active ML model, enforced by the database 
+- Partial unique index on `is_active` where `is_active = true`.
+- `Scan.model_version` uses PROTECT, so a model that scored scans can't be deleted (audit trail).
+
+## 13. `report_count` stored on BlocklistEntry 
+- **Why:** scans need the count fast; counting rows each time is slower.
+- **Trade-off:** must be kept in sync; updated atomically with F() expressions.
+
+## 14. Known companies loaded from a fixture file (2026-12-02)
+- **Why:** version-controlled and reproducible after a database reset.
 ---
 
 # Problems I hit

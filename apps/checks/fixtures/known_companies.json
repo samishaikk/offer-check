@@ -1,0 +1,10 @@
+[
+  {"model": "checks.knowncompany", "pk": 1, "fields": {"name": "TCS", "aliases": ["tcs", "tata consultancy services"], "official_domains": ["tcs.com"]}},
+  {"model": "checks.knowncompany", "pk": 2, "fields": {"name": "Infosys", "aliases": ["infosys"], "official_domains": ["infosys.com"]}},
+  {"model": "checks.knowncompany", "pk": 3, "fields": {"name": "Wipro", "aliases": ["wipro"], "official_domains": ["wipro.com"]}},
+  {"model": "checks.knowncompany", "pk": 4, "fields": {"name": "Accenture", "aliases": ["accenture"], "official_domains": ["accenture.com"]}},
+  {"model": "checks.knowncompany", "pk": 5, "fields": {"name": "HCLTech", "aliases": ["hcl", "hcltech", "hcl technologies"], "official_domains": ["hcltech.com", "hcl.com"]}},
+  {"model": "checks.knowncompany", "pk": 6, "fields": {"name": "Cognizant", "aliases": ["cognizant", "cts"], "official_domains": ["cognizant.com"]}},
+  {"model": "checks.knowncompany", "pk": 7, "fields": {"name": "Tech Mahindra", "aliases": ["tech mahindra", "techm"], "official_domains": ["techmahindra.com"]}},
+  {"model": "checks.knowncompany", "pk": 8, "fields": {"name": "Capgemini", "aliases": ["capgemini"], "official_domains": ["capgemini.com"]}}
+]
