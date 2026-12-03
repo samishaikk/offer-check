@@ -67,6 +67,14 @@ Each entry: what I decided, why, and what I gave up.
 ## 17. IPs stored as HMAC-SHA256 with a separate key (2026-12-02)
 - A plain hash of an IP is reversible by brute force (only ~4 billion IPv4 addresses).
 
+## 18. Regex extractors, not NLP, for structured entities 
+- UPI IDs, phones, emails and URLs follow fixed formats: regex is exact, instant and testable.
+- Text is NFKC-normalised and zero-width characters removed first, because scammers use
+  bold/full-width Unicode and invisible characters to dodge keyword filters.
+
+## 19. Phones stored as +91XXXXXXXXXX 
+- "98765 43210", "+919876543210" and "098765-43210" are the same number;
+  one format means community reports match across messages.
 
 ---
 

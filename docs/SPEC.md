@@ -50,3 +50,10 @@ Bands: 0–29 low · 30–59 suspicious · 60–100 high_risk.
 ## Data model (summary)
 Scan, Signal, Entity, Report, BlocklistEntry, KnownCompany, ModelVersion.
 See DECISIONS.md for the reasoning behind key choices.
+
+## Known limitations of the extractors (v1)
+- Amounts written as words or shorthand ("five thousand", "5k") are not detected.
+- Spaced-out UPI IDs ("hr @ ybl") are not detected.
+- Landline numbers and non-Indian phone numbers are ignored.
+- Bare domains are only detected for a whitelist of common TLDs (links with http/www work for any TLD).
+- Numbers written in Hindi or Telugu digits are not handled yet.
