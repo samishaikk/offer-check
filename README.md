@@ -28,6 +28,13 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+## Run tests
+```bash
+python -m pip install -r requirements-dev.txt
+docker compose up -d
+pytest
+```
+
 ## Docs
 - [Specification](docs/SPEC.md)
 - [Decisions log](DECISIONS.md)
