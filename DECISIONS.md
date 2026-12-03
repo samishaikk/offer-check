@@ -76,6 +76,14 @@ Each entry: what I decided, why, and what I gave up.
 - "98765 43210", "+919876543210" and "098765-43210" are the same number;
   one format means community reports match across messages.
 
+## 20. Rules are small independent functions in a list 
+- Adding a rule = one function + one line in RULES. Each rule is testable alone.
+- Text is normalised and entities extracted once (ScanContext), not once per rule.
+
+## 21. Negation handling for fee phrases 
+- Genuine offer emails often say "we do not charge any registration fee".
+  Without negation handling, the real offer would be flagged as a scam.
+
 ---
 
 # Problems I hit

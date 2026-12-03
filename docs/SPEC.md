@@ -57,3 +57,10 @@ See DECISIONS.md for the reasoning behind key choices.
 - Landline numbers and non-Indian phone numbers are ignored.
 - Bare domains are only detected for a whitelist of common TLDs (links with http/www work for any TLD).
 - Numbers written in Hindi or Telugu digits are not handled yet.
+
+### Rule notes
+- FEE_REQUEST ignores negated mentions in the same sentence
+  ("we do not charge any registration fee") so real companies' warnings aren't flagged.
+- UNREALISTIC_PAY thresholds (starting values): ≥ ₹2,000/day, ≥ ₹500/hour, ≥ ₹100/task.
+- URGENCY deliberately excludes "immediate"/"urgent" (common in genuine job posts).
+- Each rule fires at most once per scan.
