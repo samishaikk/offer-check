@@ -1,0 +1,163 @@
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from .context import ScanContext
+from .extractors import Kind
+
+POINTS = {
+    "FEE_REQUEST": 35,
+    "TASK_EARNING": 30,
+    "NO_INTERVIEW": 15,
+    "UNREALISTIC_PAY": 15,
+    "PERSONAL_DOCS_EARLY": 15,
+    "URGENCY": 10,
+    "UPI_ID_PRESENT": 10,
+    "CHAT_REDIRECT": 10,
+}
+
+
+@dataclass(frozen=True)
+class SignalHit:
+    code: str
+    points: int
+    evidence: str
+
+
+def _hit(code: str, evidence: str) -> SignalHit:
+    return SignalHit(code=code, points=POINTS[code], evidence=evidence[:300])
+
+
+def _around(text: str, start: int, end: int, pad: int = 30) -> str:
+    left = text.rfind(" ", 0, max(0, start - pad)) + 1
+    right = text.find(" ", min(len(text), end + pad))
+    right = len(text) if right == -1 else right
+    return text[left:right].strip()
+
+
+NEGATION_BEFORE = re.compile(
+    r"\b(no|not|never|don'?t|doesn'?t|without|free of)\b[^.!?]{0,30}$", re.IGNORECASE
+)
+
+
+def _is_negated(text: str, start: int) -> bool:
+    return bool(NEGATION_BEFORE.search(text[max(0, start - 50):start]))
+
+
+def _first_unnegated(pattern: re.Pattern, text: str) -> re.Match | None:
+    for m in pattern.finditer(text):
+        if not _is_negated(text, m.start()):
+            return m
+    return None
+
+
+# text rules 
+
+FEE_RE = re.compile(
+    r"\b(registration|training|joining|security|processing|verification|documentation|"
+    r"onboarding|refundable|application|kit|id card|laptop)\s+"
+    r"(fee|fees|charge|charges|deposit|amount)\b"
+    r"|\brefundable\s+deposit\b"
+    r"|\bpay\b[^.!?]{0,40}\bto\s+(confirm|secure|book|reserve)\b",
+    re.IGNORECASE,
+)
+
+TASK_RE = re.compile(
+    r"\blik(e|ing)\s+(youtube\s+)?videos\b|\brat(e|ing)\s+(hotels|restaurants|products|movies)\b"
+    r"|\b(prepaid|simple|online)\s+tasks?\b|\btask[- ]based\b"
+    r"|\bsubscribe\s+(to\s+)?(youtube\s+)?channels?\b|\bgoogle\s+(maps?\s+)?reviews?\b"
+    r"|\b(daily|per\s+day)\s+(earning|income|payout)s?\b",
+    re.IGNORECASE,
+)
+
+NO_INTERVIEW_RE = re.compile(
+    r"\bno\s+interview\b|\bwithout\s+(any\s+)?interview\b"
+    r"|\bdirect\s+(selection|joining|offer)\b|\bselected\s+without\b",
+    re.IGNORECASE,
+)
+
+PAY_RATE_RE = re.compile(
+    r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*)\s*(?:/-)?\s*(?:per|/|a|every)\s*(day|hour|hr|task)\b",
+    re.IGNORECASE,
+)
+PAY_LIMITS = {"day": 2000, "hour": 500, "hr": 500, "task": 100}
+
+DOCS_RE = re.compile(
+    r"\b(send|share|submit|upload|provide|whatsapp)\b[^.!?]{0,40}"
+    r"\b(aadhaa?r|pan\s*card|bank\s+(account\s+)?details|passbook|otp|atm\s+pin|cvv)\b",
+    re.IGNORECASE,
+)
+
+URGENCY_RE = re.compile(
+    r"\bwithin\s+\d+\s*(hours|hrs|minutes|mins)\b|\btoday\s+itself\b"
+    r"|\blimited\s+(seats|slots|vacancies|offer)\b|\blast\s+date\s+(is\s+)?today\b"
+    r"|\boffer\s+expires\b|\bhurry\b|\bact\s+fast\b",
+    re.IGNORECASE,
+)
+
+CHAT_RE = re.compile(
+    r"\bjoin\s+(our\s+)?(telegram|whatsapp)\b|\bt\.me/|\bchat\.whatsapp\.com\b|\bwa\.me/"
+    r"|\b(telegram|whatsapp)\s+(group|channel)\b|\bcontact\s+(us\s+)?(on|via)\s+telegram\b",
+    re.IGNORECASE,
+)
+
+
+def fee_request(ctx: ScanContext) -> SignalHit | None:
+    m = _first_unnegated(FEE_RE, ctx.text)
+    return _hit("FEE_REQUEST", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+def task_earning(ctx: ScanContext) -> SignalHit | None:
+    m = TASK_RE.search(ctx.text)
+    return _hit("TASK_EARNING", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+def no_interview(ctx: ScanContext) -> SignalHit | None:
+    m = NO_INTERVIEW_RE.search(ctx.text)
+    return _hit("NO_INTERVIEW", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+def unrealistic_pay(ctx: ScanContext) -> SignalHit | None:
+    for m in PAY_RATE_RE.finditer(ctx.text):
+        amount = int(m.group(1).replace(",", ""))
+        if amount >= PAY_LIMITS[m.group(2).lower()]:
+            return _hit("UNREALISTIC_PAY", m.group())
+    return None
+
+
+def personal_docs_early(ctx: ScanContext) -> SignalHit | None:
+    m = DOCS_RE.search(ctx.text)
+    return _hit("PERSONAL_DOCS_EARLY", m.group()) if m else None
+
+
+def urgency(ctx: ScanContext) -> SignalHit | None:
+    m = URGENCY_RE.search(ctx.text)
+    return _hit("URGENCY", m.group()) if m else None
+
+
+def upi_id_present(ctx: ScanContext) -> SignalHit | None:
+    upis = [e.raw for e in ctx.entities if e.kind == Kind.UPI]
+    return _hit("UPI_ID_PRESENT", ", ".join(upis)) if upis else None
+
+
+def chat_redirect(ctx: ScanContext) -> SignalHit | None:
+    m = CHAT_RE.search(ctx.text)
+    return _hit("CHAT_REDIRECT", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+Rule = Callable[[ScanContext], SignalHit | None]
+
+RULES: list[Rule] = [
+    fee_request,
+    task_earning,
+    no_interview,
+    unrealistic_pay,
+    personal_docs_early,
+    urgency,
+    upi_id_present,
+    chat_redirect,
+]
+
+
+def run_rules(ctx: ScanContext) -> list[SignalHit]:
+    return [hit for rule in RULES if (hit := rule(ctx)) is not None]
