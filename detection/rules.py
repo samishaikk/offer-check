@@ -2,7 +2,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .context import ScanContext
+from .context import CompanyInfo, ScanContext
 from .extractors import Kind
 
 POINTS = {
@@ -14,6 +14,10 @@ POINTS = {
     "URGENCY": 10,
     "UPI_ID_PRESENT": 10,
     "CHAT_REDIRECT": 10,
+    "CHAT_REDIRECT": 10,
+    "LOOKALIKE_DOMAIN": 30,
+    "FREE_EMAIL_CLAIMS_COMPANY": 20,
+    "OFFICIAL_DOMAIN_MATCH": -20,
 }
 
 
@@ -145,6 +149,100 @@ def chat_redirect(ctx: ScanContext) -> SignalHit | None:
     return _hit("CHAT_REDIRECT", _around(ctx.text, m.start(), m.end())) if m else None
 
 
+#  company and domain rules 
+
+FREE_EMAIL_DOMAINS = {
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "ymail.com", "outlook.com",
+    "hotmail.com", "live.com", "rediffmail.com", "icloud.com", "proton.me", "protonmail.com",
+}
+MULTI_PART_SUFFIXES = (".co.in", ".org.in", ".net.in", ".firm.in", ".gen.in", ".ind.in")
+
+
+def _is_official(domain: str, company: CompanyInfo) -> bool:
+    
+    # endswith("." + d), not endswith(d): "faketcs.com" must NOT count as tcs.com
+    
+    return any(domain == d or domain.endswith("." + d) for d in company.domains)
+
+
+def _main_label(domain: str) -> str:
+    for suffix in MULTI_PART_SUFFIXES:
+        if domain.endswith(suffix):
+            domain = domain[: -len(suffix)]
+            break
+    else:
+        domain = domain.rsplit(".", 1)[0]
+    return domain.rsplit(".", 1)[-1]
+
+
+def _edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        curr = [i]
+        for j, cb in enumerate(b, start=1):
+            curr.append(min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = curr
+    return prev[-1]
+
+
+def _imitates(domain: str, company: CompanyInfo) -> bool:
+    if _is_official(domain, company) or domain in FREE_EMAIL_DOMAINS:
+        return False
+    label = _main_label(domain)
+    tokens = set(re.split(r"[-\d]+", label))
+    for alias in company.aliases:
+        compact = alias.replace(" ", "")
+        if len(compact) >= 5 and compact in label:
+            return True
+        if len(compact) < 5 and compact in tokens:
+            return True
+    for official in company.domains:
+        official_label = _main_label(official)
+        if len(official_label) >= 5 and 1 <= _edit_distance(label, official_label) <= 2:
+            return True
+    return False
+
+
+def _mentioned_company(ctx: ScanContext) -> CompanyInfo | None:
+    lower = ctx.text.lower()
+    for company in ctx.known_companies:
+        for alias in company.aliases:
+            if re.search(rf"\b{re.escape(alias)}\b", lower):
+                return company
+    return None
+
+
+def lookalike_domain(ctx: ScanContext) -> SignalHit | None:
+    for entity in ctx.entities:
+        if entity.kind != Kind.DOMAIN:
+            continue
+        for company in ctx.known_companies:
+            if _imitates(entity.value, company):
+                official = company.domains[0] if company.domains else company.name
+                return _hit("LOOKALIKE_DOMAIN", f"{entity.value} imitates {company.name} ({official})")
+    return None
+
+
+def free_email_claims_company(ctx: ScanContext) -> SignalHit | None:
+    company = _mentioned_company(ctx)
+    if company is None:
+        return None
+    for entity in ctx.entities:
+        if entity.kind == Kind.EMAIL and entity.value.split("@", 1)[1] in FREE_EMAIL_DOMAINS:
+            return _hit("FREE_EMAIL_CLAIMS_COMPANY", f"{entity.raw} claims to be {company.name}")
+    return None
+
+
+def official_domain_match(ctx: ScanContext) -> SignalHit | None:
+    for entity in ctx.entities:
+        if entity.kind != Kind.EMAIL:
+            continue
+        domain = entity.value.split("@", 1)[1]
+        for company in ctx.known_companies:
+            if _is_official(domain, company):
+                return _hit("OFFICIAL_DOMAIN_MATCH", f"{entity.raw} is an official {company.name} address")
+    return None
+
 Rule = Callable[[ScanContext], SignalHit | None]
 
 RULES: list[Rule] = [
@@ -156,6 +254,10 @@ RULES: list[Rule] = [
     urgency,
     upi_id_present,
     chat_redirect,
+    chat_redirect,
+    lookalike_domain,
+    free_email_claims_company,
+    official_domain_match,
 ]
 
 
