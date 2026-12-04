@@ -84,6 +84,15 @@ Each entry: what I decided, why, and what I gave up.
 - Genuine offer emails often say "we do not charge any registration fee".
   Without negation handling, the real offer would be flagged as a scam.
 
+## 22. Known companies are passed into the engine (2026-12-04)
+- Dependency injection keeps the engine Django-free and lets tests use fake companies.
+
+## 23. Official domain check uses endswith("." + domain) 
+- Plain endswith() would treat "faketcs.com" as official tcs.com.
+
+## 24. One public entry point: detection.engine.analyze()
+- Callers (Celery task, Telegram bot) never touch rules directly.
+
 ---
 
 # Problems I hit

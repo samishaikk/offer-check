@@ -57,6 +57,10 @@ See DECISIONS.md for the reasoning behind key choices.
 - Landline numbers and non-Indian phone numbers are ignored.
 - Bare domains are only detected for a whitelist of common TLDs (links with http/www work for any TLD).
 - Numbers written in Hindi or Telugu digits are not handled yet.
+- Official-domain emails are trusted from pasted text only; spoofed From addresses can't be detected without email headers (SPF/DKIM).
+- Short company names (tcs, cts) are only matched as whole parts of a domain,
+  so "tcsjobs.com" (no separator) is not flagged as a look-alike.
+- Only companies in the KnownCompany table are protected.
 
 ### Rule notes
 - FEE_REQUEST ignores negated mentions in the same sentence
