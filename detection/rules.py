@@ -254,7 +254,6 @@ RULES: list[Rule] = [
     urgency,
     upi_id_present,
     chat_redirect,
-    chat_redirect,
     lookalike_domain,
     free_email_claims_company,
     official_domain_match,

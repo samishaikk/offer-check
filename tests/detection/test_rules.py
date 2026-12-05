@@ -94,7 +94,15 @@ def test_evidence_shows_the_matching_words():
     assert "registration fee" in fee.evidence
     assert fee.points == POINTS["FEE_REQUEST"]
 
-
 def test_every_rule_has_points():
     for rule in RULES:
         assert rule.__name__.upper() in POINTS
+        
+def test_no_rule_is_registered_twice():
+    names = [rule.__name__ for rule in RULES]
+    assert len(names) == len(set(names))
+
+def test_each_signal_code_appears_once_per_scan():
+    hits = run_rules(ScanContext.from_raw("Join our WhatsApp group. Also join our Telegram group."))
+    codes_list = [h.code for h in hits]
+    assert len(codes_list) == len(set(codes_list))
