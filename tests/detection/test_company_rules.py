@@ -76,3 +76,32 @@ def test_main_label(domain, label):
 @pytest.mark.parametrize("a, b, d", [("infosys", "infosis", 1), ("wipro", "wipr0", 1), ("tcs", "tcs", 0), ("", "abc", 3)])
 def test_edit_distance(a, b, d):
     assert _edit_distance(a, b) == d
+    
+    
+# SENDER_NAME_IMPERSONATION 
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "From: TCS Interview <noreply@connect.in> Subject: Register your TCS application",
+        "From: Infosys Jobs <support@jobv.in> Subject: shortlisted",
+        'From: "Cognizant hiring" <support@jobv.in>',
+    ],
+)
+def test_sender_name_impersonation_fires(text):
+    assert "SENDER_NAME_IMPERSONATION" in codes(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "From: Infosys Freshers Recruitment <Talent.Acquisition@infosys.com>",
+        "From: TCS Careers <careers@tcs.com>",
+        "From: Accenture Careers <accenture@myworkday.com>",
+        "From: Today Jobs <support@jobv.in>",
+        "From: TCS Careers <tcscareerjob1@gmail.com>",
+    ],
+    ids=["official", "official-tcs", "hiring-platform", "no-company-in-name", "free-email-has-own-rule"],
+)
+def test_sender_name_impersonation_stays_quiet(text):
+    assert "SENDER_NAME_IMPERSONATION" not in codes(text)

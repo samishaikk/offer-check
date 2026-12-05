@@ -18,6 +18,7 @@ POINTS = {
     "LOOKALIKE_DOMAIN": 30,
     "FREE_EMAIL_CLAIMS_COMPANY": 20,
     "OFFICIAL_DOMAIN_MATCH": -20,
+    "SENDER_NAME_IMPERSONATION": 30,
 }
 
 
@@ -246,6 +247,33 @@ def official_domain_match(ctx: ScanContext) -> SignalHit | None:
                 return _hit("OFFICIAL_DOMAIN_MATCH", f"{entity.raw} is an official {company.name} address")
     return None
 
+# Hiring platforms that big companies really send from (e.g. "Accenture Careers" <accenture@myworkday.com>)
+
+HIRING_PLATFORMS = {
+    "myworkday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "icims.com",
+    "taleo.net", "successfactors.com", "avature.net", "tcsion.com", "digialm.com",
+}
+FROM_HEADER_RE = re.compile(r"\bfrom:\s*\"?([^<\"]{1,60}?)\"?\s*<([^<>\s]+@([^<>\s]+))>", re.IGNORECASE)
+
+
+def _is_hiring_platform(domain: str) -> bool:
+    return any(domain == d or domain.endswith("." + d) for d in HIRING_PLATFORMS)
+
+
+def sender_name_impersonation(ctx: ScanContext) -> SignalHit | None:
+    for m in FROM_HEADER_RE.finditer(ctx.text):
+        display, address, domain = m.group(1).strip(), m.group(2), m.group(3).lower()
+        if domain in FREE_EMAIL_DOMAINS or _is_hiring_platform(domain):
+            continue  # free email has its own rule; ATS platforms are legitimate
+        for company in ctx.known_companies:
+            named = any(re.search(rf"\b{re.escape(a)}\b", display.lower()) for a in company.aliases)
+            if named and not _is_official(domain, company):
+                return _hit(
+                    "SENDER_NAME_IMPERSONATION",
+                    f'"{display}" <{address}> uses {company.name}\'s name but is not from {company.domains[0]}',
+                )
+    return None
+
 Rule = Callable[[ScanContext], SignalHit | None]
 
 RULES: list[Rule] = [
@@ -260,6 +288,7 @@ RULES: list[Rule] = [
     lookalike_domain,
     free_email_claims_company,
     official_domain_match,
+    sender_name_impersonation,
 ]
 
 
