@@ -106,3 +106,17 @@ def test_each_signal_code_appears_once_per_scan():
     hits = run_rules(ScanContext.from_raw("Join our WhatsApp group. Also join our Telegram group."))
     codes_list = [h.code for h in hits]
     assert len(codes_list) == len(set(codes_list))
+    
+    
+@pytest.mark.parametrize(
+    "code, text",
+    [
+        ("FEE_REQUEST", "To CONFIRM your enrolment, you are required to pay 1557/- online"),
+        ("FEE_REQUEST", "Training & Placement Program. Enrollment Mandatory | Charges Applicable"),
+        ("NO_INTERVIEW", "Congratulations! Your Selection is Confirmed"),
+        ("URGENCY", "Induction: Today at 05:00 PM"),
+        ("URGENCY", "FINAL BATCH - LAST OPPORTUNITY TO JOIN"),
+    ],
+)
+def test_patterns_found_in_golden_set(code, text):
+    assert code in codes(text)

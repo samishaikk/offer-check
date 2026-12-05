@@ -62,7 +62,8 @@ FEE_RE = re.compile(
     r"onboarding|refundable|application|kit|id card|laptop)\s+"
     r"(fee|fees|charge|charges|deposit|amount)\b"
     r"|\brefundable\s+deposit\b"
-    r"|\bpay\b[^.!?]{0,40}\bto\s+(confirm|secure|book|reserve)\b",
+    r"|\bpay\b[^.!?]{0,40}\bto\s+(confirm|secure|book|reserve)\b"
+    r"|\brequired\s+to\s+pay\b|\bcharges\s+applicable\b",
     re.IGNORECASE,
 )
 
@@ -76,7 +77,8 @@ TASK_RE = re.compile(
 
 NO_INTERVIEW_RE = re.compile(
     r"\bno\s+interview\b|\bwithout\s+(any\s+)?interview\b"
-    r"|\bdirect\s+(selection|joining|offer)\b|\bselected\s+without\b",
+    r"|\bdirect\s+(selection|joining|offer)\b|\bselected\s+without\b"
+    r"|\byour\s+selection\s+is\s+confirmed\b",
     re.IGNORECASE,
 )
 
@@ -95,7 +97,8 @@ DOCS_RE = re.compile(
 URGENCY_RE = re.compile(
     r"\bwithin\s+\d+\s*(hours|hrs|minutes|mins)\b|\btoday\s+itself\b"
     r"|\blimited\s+(seats|slots|vacancies|offer)\b|\blast\s+date\s+(is\s+)?today\b"
-    r"|\boffer\s+expires\b|\bhurry\b|\bact\s+fast\b",
+    r"|\boffer\s+expires\b|\bhurry\b|\bact\s+fast\b"
+    r"|\btoday\s+at\s+\d|\bfinal\s+batch\b|\blast\s+opportunity\b",
     re.IGNORECASE,
 )
 
