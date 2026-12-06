@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Scan, Signal
-
+from detection.scoring import ADVICE
 
 MAX_CONTENT_LENGTH = 5000
 
@@ -35,7 +35,8 @@ class SignalSerializer(serializers.ModelSerializer):
 
 class ScanDetailSerializer(serializers.ModelSerializer):
     signals = SignalSerializer(many=True, read_only=True)
-
+    advice = serializers.SerializerMethodField()
+    
     class Meta:
         model = Scan
         fields = [
@@ -44,7 +45,11 @@ class ScanDetailSerializer(serializers.ModelSerializer):
             "input_type",
             "score",
             "verdict",
+            "advice",
             "signals",
             "created_at",
             "completed_at",
         ]
+        
+    def get_advice(self, scan):
+        return ADVICE.get(scan.verdict)

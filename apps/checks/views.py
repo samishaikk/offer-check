@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.urls import reverse
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -6,6 +7,7 @@ from rest_framework.views import APIView
 from .models import Scan
 from .serializers import ScanCreateSerializer, ScanDetailSerializer
 from .utils import hash_identifier
+from .tasks import process_scan_task
 
 
 class ScanCreateView(APIView):
@@ -19,6 +21,7 @@ class ScanCreateView(APIView):
             raw_input=serializer.validated_data["content"],
             client_hash=hash_identifier(request.META.get("REMOTE_ADDR", "")),
         )
+        transaction.on_commit(lambda: process_scan_task.delay(str(scan.id)))
 
         status_url = request.build_absolute_uri(reverse("scan-detail", args=[scan.id]))
         return Response(
