@@ -93,6 +93,18 @@ Each entry: what I decided, why, and what I gave up.
 ## 24. One public entry point: detection.engine.analyze()
 - Callers (Celery task, Telegram bot) never touch rules directly.
 
+## 25. Thin Celery task, logic in a service function 
+- process_scan() is testable without Celery/Redis and reusable by the Telegram bot.
+
+## 26. Idempotent processing with an atomic "claim" 
+- UPDATE ... WHERE status='pending' lets only one run process a scan.
+- Needed because CELERY_TASK_ACKS_LATE can redeliver a task after a worker crash.
+
+## 27. Task queued with transaction.on_commit
+- Prevents a worker from picking up a scan before its row is committed.
+
+## 28. No Celery result backend 
+- The Scan row is the result; storing it again in Redis adds nothing.
 ---
 
 # Problems I hit
