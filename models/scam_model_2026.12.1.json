@@ -1,0 +1,50 @@
+{
+  "version": "2026.12.1",
+  "trained_at": "2026-12-06T10:29:44.346732+00:00",
+  "dataset": "EMSCAD fake_job_postings.csv",
+  "train_size": 14304,
+  "test_size": 3576,
+  "test_precision": 0.824,
+  "test_recall": 0.919,
+  "test_f1": 0.869,
+  "test_auc": 0.991,
+  "golden": {
+    "auc": 0.605,
+    "scams_caught_at_0_5": "0/20",
+    "genuine_flagged_at_0_5": "0/10"
+  },
+  "top_fake_words": [
+    "below link",
+    "using below",
+    "data entry",
+    "apply using",
+    "assistant",
+    "administrative",
+    "link",
+    "earn",
+    "hospital",
+    "clerk",
+    "administrative assistant",
+    "line requirements",
+    "000",
+    "receptionist",
+    "high school"
+  ],
+  "top_real_words": [
+    "our",
+    "web",
+    "digital",
+    "team",
+    "companies",
+    "english",
+    "software",
+    "it",
+    "growing",
+    "of our",
+    "our clients",
+    "marketing",
+    "new",
+    "clients",
+    "that"
+  ]
+}
