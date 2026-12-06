@@ -106,3 +106,12 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# Celery 
+CELERY_BROKER_URL = env("REDIS_URL")
+CELERY_TASK_IGNORE_RESULT = True  
+CELERY_TASK_ACKS_LATE = True  
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1  # take one task at a time (tasks can be slow)
+CELERY_TASK_SOFT_TIME_LIMIT = 45  
+CELERY_TASK_TIME_LIMIT = 60  
