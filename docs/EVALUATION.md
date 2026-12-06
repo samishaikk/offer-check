@@ -40,3 +40,46 @@ These are candidates for the ML model (Phase 5).
 ## Caveats
 - 30 messages is a small sample: the numbers show direction, not real-world accuracy.
 - Fixes were limited to general patterns to avoid overfitting to these 30 messages.
+
+## Live check with domain lookups (2026-12-06)
+Message: "Selected! Complete registration at tcs-careers.in within 24 hours"
+
+| Signal | Points | Evidence |
+|---|---|---|
+| URGENCY | 10 | within 24 hours |
+| LOOKALIKE_DOMAIN | 30 | tcs-careers.in imitates TCS (tcs.com) |
+| NO_MX_RECORD | 10 | tcs-careers.in has no mail server |
+
+- Result: 50 / suspicious, processed in ~0.9 s end to end (API → Redis → worker → Postgres),
+  including live DNS and RDAP lookups.
+- NEW_DOMAIN did not fire: RDAP returned no registration date.
+- Cached domain lookup: 1.891s → 0.002s 
+- Note: "no MX" is also returned when the domain does not exist at all (NXDOMAIN);
+  the evidence text does not yet distinguish the two.
+
+## ML model v2026.12.1 (TF-IDF + logistic regression)
+Trained on EMSCAD (Kaggle "Real or Fake Job Posting Prediction": 17,880 postings, 866 fake),
+80/20 stratified split. The golden set was used only for evaluation, never for training.
+
+| | Precision (fake) | Recall (fake) | F1 | AUC |
+|---|---|---|---|---|
+| EMSCAD held-out split | 0.824 | 0.919 | 0.869 | X |
+| Golden set (real Indian messages) | — | — | — | X |
+
+- Golden at threshold 0.5: scams caught 0/20, genuine flagged 0/10.
+  The highest-scored golden message (0.44) was genuine.
+- Top words towards fake: below link, apply using, data entry, administrative assistant,
+  receptionist, hospital, 000. These are habits of the dataset's US postings
+  (template phrases, job categories, salary digits), not scam language.
+- Top words towards real: our, team, clients, software, i.e. "the posting had a company
+  description".
+
+### Decision
+The acceptance rule was set before training: golden AUC >= 0.70. The model scored below it,
+so it is NOT used by the engine. The rule-based engine stays the decision-maker.
+
+### Interpretation
+Strong results on the source dataset did not transfer to real Indian scam messages (domain
+shift). The model learned dataset artefacts (spurious correlations) instead of scam
+patterns. A useful model would need labelled Indian messages, far more than the 30 in the
+golden set, which must stay test-only.
