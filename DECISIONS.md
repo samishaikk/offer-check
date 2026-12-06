@@ -105,6 +105,20 @@ Each entry: what I decided, why, and what I gave up.
 
 ## 28. No Celery result backend 
 - The Scan row is the result; storing it again in Redis adds nothing.
+
+## 29. Network lookups are injected into the engine (2026-12-06)
+- analyze() takes a domain_lookup function; the engine decides which domains to check.
+- Tests pass a fake; the golden evaluation passes none, so it stays deterministic offline.
+
+## 30. RDAP instead of WHOIS for domain age 
+- Standard JSON over HTTPS (RFC 9083) instead of free-text WHOIS that differs per registry.
+
+## 31. Lookups never raise; unknown is not the same as missing 
+- Timeouts (3 s) and errors give None, so the signal is skipped instead of failing the scan.
+- Cache 7 days for answers, 10 minutes for failures (negative caching).
+
+## 32. At most 3 domain lookups per scan 
+- A message with 50 links can't make the worker do 50 network calls.
 ---
 
 # Problems I hit

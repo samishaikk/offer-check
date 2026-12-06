@@ -61,6 +61,11 @@ See DECISIONS.md for the reasoning behind key choices.
 - Short company names (tcs, cts) are only matched as whole parts of a domain,
   so "tcsjobs.com" (no separator) is not flagged as a look-alike.
 - Only companies in the KnownCompany table are protected.
+- Domain age depends on RDAP; some registries (including some .in domains) may not return
+  a registration date, in which case NEW_DOMAIN is skipped.
+- Subdomains are trimmed with a simple rule, not the full Public Suffix List.
+- A domain without an MX record can technically still receive mail via its A record;
+  NO_MX_RECORD treats "no MX" as a warning sign, not proof.
 
 ### Rule notes
 - FEE_REQUEST ignores negated mentions in the same sentence
