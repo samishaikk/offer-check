@@ -115,3 +115,12 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1  # take one task at a time (tasks can be slow)
 CELERY_TASK_SOFT_TIME_LIMIT = 45  
 CELERY_TASK_TIME_LIMIT = 60  
+
+
+#  Cache 
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("REDIS_URL"),
+    }
+}
