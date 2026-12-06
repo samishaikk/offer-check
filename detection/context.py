@@ -8,6 +8,11 @@ class CompanyInfo:
     aliases: tuple[str, ...]
     domains: tuple[str, ...]
 
+@dataclass(frozen=True)
+class DomainInfo:
+    domain: str
+    age_days: int | None
+    has_mx: bool | None
 
 @dataclass(frozen=True)
 class ScanContext:
@@ -16,6 +21,7 @@ class ScanContext:
     entities: list[ExtractedEntity] = field(default_factory=list)
     amounts: list[int] = field(default_factory=list)
     known_companies: tuple[CompanyInfo, ...] = ()
+    domain_info: tuple[DomainInfo, ...] = ()
 
     @classmethod
     def from_raw(cls, raw: str, known_companies: tuple[CompanyInfo, ...] = ()) -> "ScanContext":

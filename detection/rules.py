@@ -19,6 +19,8 @@ POINTS = {
     "FREE_EMAIL_CLAIMS_COMPANY": 20,
     "OFFICIAL_DOMAIN_MATCH": -20,
     "SENDER_NAME_IMPERSONATION": 30,
+    "NEW_DOMAIN": 15,
+    "NO_MX_RECORD": 10,
 }
 
 
@@ -274,6 +276,23 @@ def sender_name_impersonation(ctx: ScanContext) -> SignalHit | None:
                 )
     return None
 
+# domain lookup rules - data from the DomainInfo
+
+NEW_DOMAIN_DAYS = 90
+
+def new_domain(ctx: ScanContext) -> SignalHit | None:
+    for info in ctx.domain_info:
+        if info.age_days is not None and info.age_days < NEW_DOMAIN_DAYS:
+            return _hit("NEW_DOMAIN", f"{info.domain} was registered {info.age_days} days ago")
+    return None
+
+
+def no_mx_record(ctx: ScanContext) -> SignalHit | None:
+    for info in ctx.domain_info:
+        if info.has_mx is False:
+            return _hit("NO_MX_RECORD", f"{info.domain} has no mail server (no MX record)")
+    return None
+
 Rule = Callable[[ScanContext], SignalHit | None]
 
 RULES: list[Rule] = [
@@ -289,8 +308,9 @@ RULES: list[Rule] = [
     free_email_claims_company,
     official_domain_match,
     sender_name_impersonation,
+    new_domain,
+    no_mx_record,
 ]
-
 
 def run_rules(ctx: ScanContext) -> list[SignalHit]:
     return [hit for rule in RULES if (hit := rule(ctx)) is not None]
