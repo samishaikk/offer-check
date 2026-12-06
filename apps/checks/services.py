@@ -2,8 +2,8 @@ from django.db import transaction
 from django.utils import timezone
 from detection.context import CompanyInfo
 from detection.engine import analyze
-
 from .models import Entity, KnownCompany, Scan, Signal
+from .domain_lookup import lookup_domain
 
 MAX_ENTITY_LENGTH = 255  
 
@@ -24,7 +24,7 @@ def process_scan(scan_id) -> None:
         return  
 
     scan = Scan.objects.get(id=scan_id)
-    result = analyze(scan.raw_input, known_companies())
+    result = analyze(scan.raw_input, known_companies(), domain_lookup=lookup_domain)
 
     with transaction.atomic():
         Signal.objects.bulk_create(

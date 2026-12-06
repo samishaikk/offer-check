@@ -2,6 +2,7 @@ import pytest
 from apps.checks.models import Entity, KnownCompany, Scan
 from apps.checks.services import process_scan
 from apps.checks.tasks import process_scan_task
+from detection.context import DomainInfo
 
 pytestmark = pytest.mark.django_db
 
@@ -83,3 +84,12 @@ def test_detail_shows_advice_once_done(api_client, tcs):
 
     assert body["status"] == "done"
     assert "1930" in body["advice"]
+    
+def test_young_domain_adds_signal(monkeypatch):
+    monkeypatch.setattr(
+        "apps.checks.services.lookup_domain",
+        lambda domain: DomainInfo(domain, 5, True),
+    )
+    scan = make_scan("Apply now at hr-portal-jobs.in")
+    process_scan(scan.id)
+    assert scan.signals.filter(code="NEW_DOMAIN").exists()
