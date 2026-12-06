@@ -2,16 +2,12 @@
 __pycache__/
 *.pyc
 .env
-
 db.sqlite3
 staticfiles/
 media/
-
-# editor / os
 .vscode/
 .DS_Store
-
-# test outputs
 .coverage
 htmlcov/
 .pytest_cache/
+data/raw/

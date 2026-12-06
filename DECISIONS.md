@@ -119,6 +119,12 @@ Each entry: what I decided, why, and what I gave up.
 
 ## 32. At most 3 domain lookups per scan 
 - A message with 50 links can't make the worker do 50 network calls.
+
+## 33. Rule for using the ML score, decided before training 
+- The model is only switched on in the engine if its AUC on the golden set is >= 0.70.
+- Below that, it stays off and the result is documented as "did not transfer to Indian messages".
+- Outcome: golden AUC = 0.605 (< 0.70). Model stays OFF. Kept in models/ as a documented experiment.
+
 ---
 
 # Problems I hit
