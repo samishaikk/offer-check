@@ -54,6 +54,8 @@ class Scan(models.Model):
     verdict = models.CharField(max_length=12, choices=Verdict.choices, blank=True)
     error = models.TextField(blank=True)
     client_hash = models.CharField(max_length=64, blank=True)  # hashed IP / Telegram ID
+    telegram_chat_id = models.BigIntegerField(null=True, blank=True)  # cleared once the reply is sent
+    
     model_version = models.ForeignKey(
         'ModelVersion',
         on_delete=models.PROTECT,
