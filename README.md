@@ -27,6 +27,10 @@ Optional, in a third terminal: the Telegram bot (needs `TELEGRAM_BOT_TOKEN` in `
 ```powershell
 python manage.py run_telegram_bot
 ```
+## Docs
+- [Specification](docs/SPEC.md)
+- [Decisions log](DECISIONS.md)
+- [Evaluation](docs/EVALUATION.md)
 
 ## Run tests
 ```powershell
