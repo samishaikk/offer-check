@@ -14,6 +14,7 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 ID_HASH_KEY = env("ID_HASH_KEY")
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 
 # Application definition
 
@@ -27,6 +28,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.checks",
     "apps.reports",
+    "apps.telegram_bot",
 ]
 
 MIDDLEWARE = [
