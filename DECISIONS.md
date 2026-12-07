@@ -138,6 +138,23 @@ Each entry: what I decided, why, and what I gave up.
 ## 37. source=web comes from a client header
 - Spoofable, so it's only used for statistics, never for security decisions.
 
+## 38. Telegram bot uses long polling, run as its own process
+- No public HTTPS URL needed; works on localhost. A webhook is an option after deployment.
+
+## 39. Bot API called with requests, not a bot library 
+- Only getUpdates and sendMessage are needed; easy to read and to fake in tests.
+
+## 40. checks emits a scan_finished signal; telegram_bot listens 
+- Observer pattern: the core app doesn't depend on Telegram.
+- Sent in `finally`, so users get a reply even when processing fails.
+
+## 41. Replies are sent by a separate task with retries 
+- A Telegram outage retries the reply without re-running the analysis.
+
+## 42. Telegram privacy and safety 
+- Raw chat id stored only until the reply is sent, then set to null.
+- Replies are plain text, so user text can't break formatting.
+- Network errors never include the URL, because the URL contains the bot token.
 
 ---
 
