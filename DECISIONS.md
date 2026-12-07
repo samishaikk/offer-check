@@ -125,6 +125,20 @@ Each entry: what I decided, why, and what I gave up.
 - Below that, it stays off and the result is documented as "did not transfer to Indian messages".
 - Outcome: golden AUC = 0.605 (< 0.70). Model stays OFF. Kept in models/ as a documented experiment.
 
+## 34. Plain HTML/CSS/JS page served by Django, no frontend framework (2026-12-07)
+- One form and one result card don't need React or a build step.
+- Uses the same public API as everyone else (POST, then poll GET /api/scans/{id}/).
+
+## 35. User text is rendered with textContent, never innerHTML 
+- Evidence comes from strangers' messages; innerHTML would allow XSS. Tested with an <img onerror> payload.
+
+## 36. Polling a relative URL, not status_url
+- status_url is absolute and can come back as http:// behind an HTTPS proxy (mixed content).
+
+## 37. source=web comes from a client header
+- Spoofable, so it's only used for statistics, never for security decisions.
+
+
 ---
 
 # Problems I hit

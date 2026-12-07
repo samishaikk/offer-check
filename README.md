@@ -28,6 +28,9 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Open http://127.0.0.1:8000/
+![Offer Check web page](docs/images/web-high-risk.png)
+
 ## Run tests
 ```bash
 python -m pip install -r requirements-dev.txt
