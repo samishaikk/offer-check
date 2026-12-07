@@ -1,5 +1,3 @@
-![Offer Check web page](docs/images/web-high-risk.png)
-
 ## Tech stack
 Python 3.12 · Django 5.2 · Django REST Framework · Celery · PostgreSQL 16 · Redis 7 · Docker · Telegram Bot API
 
@@ -36,3 +34,5 @@ python -m pip install -r requirements-dev.txt
 docker compose up -d
 pytest
 ```
+
+![Offer Check web page](docs/images/web-high-risk.png)
