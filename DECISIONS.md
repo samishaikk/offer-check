@@ -198,6 +198,12 @@ Each entry: what I decided, why, and what I gave up.
 - A clean container then showed kombu needs `packaging` without declaring it; added explicitly.
 - Beat runs as non-root and can't write to /app, so its schedule file goes to /tmp.
 
+## 53. GitHub Actions CI on every push (2026-12-08)
+- Tests run against real Postgres 16 + Redis 7 service containers, the same versions as Compose.
+- `makemigrations --check` fails the build if a model changed without a migration.
+- A separate job builds the Docker image and runs `manage.py check` plus imports inside it (would have caught the missing `packaging` dependency).
+- CI uses throwaway env values; real secrets live only in .env locally and in the host's secret settings.
+
 ---
 
 # Problems I hit
