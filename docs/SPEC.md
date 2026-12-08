@@ -66,6 +66,9 @@ See DECISIONS.md for the reasoning behind key choices.
 - Subdomains are trimmed with a simple rule, not the full Public Suffix List.
 - A domain without an MX record can technically still receive mail via its A record;
   NO_MX_RECORD treats "no MX" as a warning sign, not proof.
+- Domain reports match the exact host; "careers.scam.in" and "scam.in" are different entries.
+- Without logins, "different reporters" means different IPs or Telegram chats; one person with several
+  networks could still count more than once. Admin review is the backstop.
 
 ### Rule notes
 - FEE_REQUEST ignores negated mentions in the same sentence

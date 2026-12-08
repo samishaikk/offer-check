@@ -156,6 +156,22 @@ Each entry: what I decided, why, and what I gave up.
 - Replies are plain text, so user text can't break formatting.
 - Network errors never include the URL, because the URL contains the bot token.
 
+## 43. Reports auto-confirm after 3 different reporters; admin can reject 
+- One reporter counts once per value (unique constraint, not a check-then-insert).
+- Confirming is a conditional UPDATE that never touches rejected entries, so an admin's rejection can't be overridden.
+- Only confirmed entries affect scores.
+
+## 44. report_count updated with F() expressions 
+- The database does the +1, so simultaneous reports can't overwrite each other.
+
+## 45. Reported values are normalised with the same extractor as scans
+- "+91 98765 43210" and "9876543210" become the same entity. URLs aren't reportable, only their domains.
+
+## 46. Rate limits: 30 scans/hour and 10 reports/hour per IP; 20 messages/hour per Telegram chat 
+- DRF ScopedRateThrottle with counters in Redis; polling isn't throttled.
+- Telegram uses a fixed-window counter (cache.add + atomic incr). Known weakness: bursts at window edges.
+- Behind a proxy the client IP must come from X-Forwarded-For (configured at deployment).
+
 ---
 
 # Problems I hit

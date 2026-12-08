@@ -4,7 +4,7 @@ import requests
 from apps.checks.models import Scan
 from apps.checks.tasks import process_scan_task
 from apps.telegram_bot import telegram_api
-from apps.telegram_bot.handlers import TOO_LONG, handle_update
+from apps.telegram_bot.handlers import TOO_LONG, TOO_MANY, handle_update
 from apps.telegram_bot.messages import CHECKING, NOT_TEXT, WELCOME, format_result
 from apps.telegram_bot.tasks import send_telegram_result
 
@@ -141,3 +141,11 @@ def test_network_error_never_leaks_token(settings, monkeypatch):
         telegram_api.send_message(1, "hi")
 
     assert "SECRET" not in str(error.value)
+    
+def test_telegram_flood_is_limited(queued, monkeypatch):
+    monkeypatch.setattr("apps.telegram_bot.handlers.TELEGRAM_SCANS_PER_HOUR", 2)
+
+    replies = [handle_update(update_with(f"message {i}"))[1] for i in range(3)]
+
+    assert replies[-1] == TOO_MANY
+    assert Scan.objects.count() == 2
