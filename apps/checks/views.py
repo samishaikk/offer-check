@@ -1,3 +1,9 @@
+import logging
+
+from django.core.cache import cache
+from django.db import connection
+from django.http import JsonResponse
+
 from django.db import transaction
 from django.urls import reverse
 from rest_framework import generics, status
@@ -9,6 +15,7 @@ from .serializers import ScanCreateSerializer, ScanDetailSerializer
 from .utils import hash_identifier
 from .tasks import process_scan_task
 
+logger = logging.getLogger(__name__)
 
 class ScanCreateView(APIView):
     throttle_scope = "scans"
@@ -38,3 +45,24 @@ class ScanDetailView(generics.RetrieveAPIView):
     
 class HomePageView(TemplateView):
     template_name = "checks/index.html"
+    
+def health(request):
+    checks = {}
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        checks["database"] = "ok"
+    except Exception:
+        logger.exception("health check: database failed")
+        checks["database"] = "error"
+
+    try:
+        cache.set("health-check", "ok", timeout=10)
+        checks["cache"] = "ok" if cache.get("health-check") == "ok" else "error"
+    except Exception:
+        logger.exception("health check: cache failed")
+        checks["cache"] = "error"
+
+    healthy = all(value == "ok" for value in checks.values())
+    return JsonResponse({"status": "ok" if healthy else "error", **checks}, status=200 if healthy else 503)
