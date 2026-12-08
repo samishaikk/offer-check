@@ -172,6 +172,32 @@ Each entry: what I decided, why, and what I gave up.
 - Telegram uses a fixed-window counter (cache.add + atomic incr). Known weakness: bursts at window edges.
 - Behind a proxy the client IP must come from X-Forwarded-For (configured at deployment).
 
+## 47. gunicorn + WhiteNoise in production 
+- runserver is development-only; gunicorn runs 2 worker processes.
+- WhiteNoise serves compressed static files from the app itself, so no separate web server is needed at this scale.
+
+## 48. Logs go to stdout, and never contain user messages 
+- The platform collects stdout; files inside containers are lost on restart.
+- Logs hold scan ids, scores and timings only. raw_input is never logged.
+
+## 49. /health checks the database and Redis, returns 503 when broken 
+- Plain Django view: no throttling or auth, so monitors are never rate-limited.
+
+## 50. Pasted messages wiped after 30 days by a daily Celery Beat task 
+- One UPDATE query; scores and signals are kept for statistics.
+- Unsent Telegram chat ids cleared after 1 day.
+
+## 51. One Docker image for web, worker, beat and bot 
+- Dependencies installed before copying code (layer caching); runs as a non-root user.
+- .dockerignore keeps secrets, tests, datasets and the unused model out of the image.
+- Compose profiles: `docker compose up -d` still starts only Postgres + Redis for development.
+
+## 52. Docker build exposed dependency problems
+- requirements.txt was a pip freeze of a polluted environment (242 packages, incl. TensorFlow); bindsnet failed to build on 3.12.
+- Rewrote it with direct dependencies only, pinned; dev/ML tools moved to requirements-dev.txt.
+- A clean container then showed kombu needs `packaging` without declaring it; added explicitly.
+- Beat runs as non-root and can't write to /app, so its schedule file goes to /tmp.
+
 ---
 
 # Problems I hit

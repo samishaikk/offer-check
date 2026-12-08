@@ -39,4 +39,29 @@ docker compose up -d
 pytest
 ```
 
+## Run everything in Docker (production mode)
+Runs the web app (gunicorn + WhiteNoise, `DEBUG=False`), Celery worker, Celery Beat, Postgres and Redis.
+```powershell
+docker compose --profile app up -d --build
+docker compose --profile app run --rm web python manage.py migrate
+```
+Open http://localhost:8000/ · health check: http://localhost:8000/health/
+
+To include the Telegram bot (needs `TELEGRAM_BOT_TOKEN` in `.env`):
+```powershell
+docker compose --profile app --profile bot up -d
+```
+
+![All containers running](docs/images/docker-ps.png)
+
+Worker log: the scan id, score and timing are logged, never the message itself.
+
+![Worker log](docs/images/docker-worker.png)
+
+## Privacy
+- Pasted messages are deleted after 30 days by a daily Celery Beat task. Scores and signals are kept.
+- Phone numbers, emails and IP addresses are stored only as HMAC hashes.
+- Logs never contain message text.
+
+
 ![Offer Check web page](docs/images/web-high-risk.png)
