@@ -1,3 +1,5 @@
+[![CI](https://github.com/samishaikk/Offer-Check/actions/workflows/ci.yml/badge.svg)](https://github.com/samishaikk/Offer-Check/actions/workflows/ci.yml)
+
 ## Tech stack
 Python 3.12 · Django 5.2 · Django REST Framework · Celery · PostgreSQL 16 · Redis 7 · Docker · Telegram Bot API
 
