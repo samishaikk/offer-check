@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: offercheck
+          POSTGRES_USER: offercheck
+          POSTGRES_PASSWORD: localdev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U offercheck -d offercheck"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      SECRET_KEY: ci-only-not-secret
+      ID_HASH_KEY: ci-only-not-secret
+      DEBUG: "False"
+      DATABASE_URL: postgres://offercheck:localdev@localhost:5432/offercheck?connect_timeout=5
+      REDIS_URL: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: No missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        run: pytest --cov=apps --cov=detection --cov-report=term
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t offer-check .
+
+      - name: Smoke test inside the image
+        run: |
+          docker run --rm \
+            -e SECRET_KEY=x -e ID_HASH_KEY=x \
+            -e DATABASE_URL=sqlite:////tmp/x.db -e REDIS_URL=redis://localhost:6379/0 \
+            offer-check \
+            sh -c "python manage.py check && python -c 'import kombu.transport.redis, gunicorn, whitenoise; print(\"imports ok\")'"
