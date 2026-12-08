@@ -1,9 +1,13 @@
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import Q
+
 from detection.context import CompanyInfo
 from detection.engine import analyze
+from apps.reports.models import BlocklistEntry
+
 from .models import Entity, KnownCompany, Scan, Signal
-from .domain_lookup import lookup_domain
+from .domain_lookup import lookup_domain    
 
 MAX_ENTITY_LENGTH = 255  
 
@@ -14,9 +18,15 @@ def known_companies() -> tuple[CompanyInfo, ...]:
         for c in KnownCompany.objects.all()
     )
 
+def confirmed_blocklist(pairs: list[tuple[str, str]]) -> set[tuple[str, str]]:
+    query = Q()
+    for kind, value in pairs:
+        query |= Q(entity__kind=kind, entity__value=value)
+    return set(
+        BlocklistEntry.objects.filter(query, status=BlocklistEntry.Status.CONFIRMED).values_list("entity__kind", "entity__value")
+    )
 
 def process_scan(scan_id) -> None:
-    
     claimed = Scan.objects.filter(id=scan_id, status=Scan.Status.PENDING).update(
         status=Scan.Status.PROCESSING
     )
@@ -24,7 +34,12 @@ def process_scan(scan_id) -> None:
         return  
 
     scan = Scan.objects.get(id=scan_id)
-    result = analyze(scan.raw_input, known_companies(), domain_lookup=lookup_domain)
+    result = analyze(
+        scan.raw_input,
+        known_companies(),
+        domain_lookup=lookup_domain,
+        blocklist_lookup=confirmed_blocklist,
+    )
 
     with transaction.atomic():
         Signal.objects.bulk_create(

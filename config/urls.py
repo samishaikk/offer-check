@@ -6,4 +6,5 @@ urlpatterns = [
     path("", HomePageView.as_view(), name="home"),
     path("admin/", admin.site.urls),
     path("api/", include("apps.checks.urls")),
+    path("api/", include("apps.reports.urls")),
 ]
