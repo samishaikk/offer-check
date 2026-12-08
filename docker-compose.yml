@@ -1,3 +1,16 @@
+x-app: &app
+  build: .
+  image: offer-check
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://offercheck:localdev@db:5432/offercheck?connect_timeout=5
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:16
@@ -9,11 +22,51 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U offercheck -d offercheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *app
+    profiles: ["app"]
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgres://offercheck:localdev@db:5432/offercheck?connect_timeout=5
+      REDIS_URL: redis://redis:6379/0
+      DEBUG: "False"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    profiles: ["app"]
+    command: celery -A config worker --loglevel=info
+
+  beat:
+    <<: *app
+    profiles: ["app"]
+    command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+
+  bot:
+    <<: *app
+    profiles: ["bot"]
+    command: python manage.py run_telegram_bot
 
 volumes:
   pgdata:
