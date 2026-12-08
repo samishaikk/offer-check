@@ -11,6 +11,8 @@ from .tasks import process_scan_task
 
 
 class ScanCreateView(APIView):
+    throttle_scope = "scans"
+    
     def post(self, request):
         serializer = ScanCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

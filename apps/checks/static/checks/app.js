@@ -27,6 +27,7 @@ const SIGNAL_LABELS = {
   SENDER_NAME_IMPERSONATION: "Sender uses a company's name",
   NEW_DOMAIN: "Newly registered website",
   NO_MX_RECORD: "Domain can't receive email",
+  BLOCKLISTED_ENTITY: "Reported by other users",
 };
 
 function csrfToken() {

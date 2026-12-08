@@ -126,3 +126,11 @@ CACHES = {
         "LOCATION": env("REDIS_URL"),
     }
 }
+
+REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "scans": "30/hour",
+        "reports": "10/hour",
+    },
+}
