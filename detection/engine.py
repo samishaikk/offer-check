@@ -13,6 +13,7 @@ from .rules import (
 from .scoring import ADVICE, total_score, verdict_for
 
 DomainLookup = Callable[[str], DomainInfo]
+BlocklistLookup = Callable[[list[tuple[str, str]]], set[tuple[str, str]]]
 MAX_DOMAIN_LOOKUPS = 3
 
 
@@ -53,10 +54,16 @@ def analyze(
     raw: str,
     known_companies: tuple[CompanyInfo, ...] = (),
     domain_lookup: DomainLookup | None = None,
+    blocklist_lookup: BlocklistLookup | None = None,
 ) -> ScanResult:
+    
     ctx = ScanContext.from_raw(raw, known_companies)
     if domain_lookup is not None:
         ctx = replace(ctx, domain_info=tuple(domain_lookup(d) for d in domains_to_check(ctx)))
+        
+    if blocklist_lookup is not None and ctx.entities:
+        pairs = [(e.kind.value, e.value) for e in ctx.entities]
+        ctx = replace(ctx, blocklisted=frozenset(blocklist_lookup(pairs)))
 
     hits = run_rules(ctx)
     score = total_score(hits)

@@ -21,7 +21,8 @@ class ScanContext:
     entities: list[ExtractedEntity] = field(default_factory=list)
     amounts: list[int] = field(default_factory=list)
     known_companies: tuple[CompanyInfo, ...] = ()
-    domain_info: tuple[DomainInfo, ...] = ()
+    domain_info: tuple[DomainInfo, ...] = () 
+    blocklisted: frozenset[tuple[str, str]] = frozenset()  
 
     @classmethod
     def from_raw(cls, raw: str, known_companies: tuple[CompanyInfo, ...] = ()) -> "ScanContext":

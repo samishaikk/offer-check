@@ -21,6 +21,7 @@ POINTS = {
     "SENDER_NAME_IMPERSONATION": 30,
     "NEW_DOMAIN": 15,
     "NO_MX_RECORD": 10,
+    "BLOCKLISTED_ENTITY": 40,
 }
 
 
@@ -293,6 +294,13 @@ def no_mx_record(ctx: ScanContext) -> SignalHit | None:
             return _hit("NO_MX_RECORD", f"{info.domain} has no mail server (no MX record)")
     return None
 
+
+def blocklisted_entity(ctx: ScanContext) -> SignalHit | None:
+    for entity in ctx.entities:
+        if (entity.kind.value, entity.value) in ctx.blocklisted:
+            return _hit("BLOCKLISTED_ENTITY", f"{entity.raw} was reported as a scam by other users")
+    return None
+
 Rule = Callable[[ScanContext], SignalHit | None]
 
 RULES: list[Rule] = [
@@ -310,6 +318,7 @@ RULES: list[Rule] = [
     sender_name_impersonation,
     new_domain,
     no_mx_record,
+    blocklisted_entity,
 ]
 
 def run_rules(ctx: ScanContext) -> list[SignalHit]:

@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlsplit
+from .normalize import normalize_text
 
 
 class Kind(StrEnum):
@@ -67,6 +68,11 @@ def extract_entities(text: str) -> list[ExtractedEntity]:
 
     return list(found.values())
 
-
 def extract_amounts(text: str) -> list[int]:
     return [int(float(m.group(1).replace(",", ""))) for m in AMOUNT_RE.finditer(text)]
+
+def normalize_entity(kind: str, raw: str) -> str | None:
+    for entity in extract_entities(normalize_text(raw)):
+        if entity.kind == kind:
+            return entity.value
+    return None
