@@ -2,6 +2,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.checks.utils import hash_identifier
+from apps.checks.utils import client_ip, hash_identifier
 
 from .serializers import ReportCreateSerializer
 from .services import submit_report
@@ -18,7 +19,7 @@ class ReportCreateView(APIView):
             kind=data["kind"],
             value=data["value"],
             reason=data["reason"],
-            reporter_hash=hash_identifier(request.META.get("REMOTE_ADDR", "")),
+            reporter_hash=hash_identifier(client_ip(request)),
         )
         return Response(
             {"kind": data["kind"], "value": data["value"], "status": entry.status, "already_reported": not created},

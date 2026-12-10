@@ -10,6 +10,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.views.generic import TemplateView
+from apps.checks.utils import client_ip, hash_identifier
 from .models import Scan
 from .serializers import ScanCreateSerializer, ScanDetailSerializer
 from .utils import hash_identifier
@@ -28,7 +29,7 @@ class ScanCreateView(APIView):
             source=Scan.Source.WEB if request.headers.get("X-Client") == "web" else Scan.Source.API,
             input_type=serializer.validated_data["input_type"],
             raw_input=serializer.validated_data["content"],
-            client_hash=hash_identifier(request.META.get("REMOTE_ADDR", "")),
+            client_hash=hash_identifier(client_ip(request)),
         )
         transaction.on_commit(lambda: process_scan_task.delay(str(scan.id)))
 

@@ -18,6 +18,16 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 ID_HASH_KEY = env("ID_HASH_KEY")
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 
+# HTTPS=True only on the server. Locally (and in the Docker test stack on http://localhost) it stays False.
+HTTPS = env.bool("HTTPS", default=False)
+if HTTPS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]  
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600 
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -149,6 +159,7 @@ REST_FRAMEWORK = {
         "scans": "30/hour",
         "reports": "10/hour",
     },
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
 }
 
 #  Logging 
