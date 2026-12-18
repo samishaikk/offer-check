@@ -1,0 +1,5 @@
+services:
+  web:
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 1 --access-logfile -
+  worker:
+    command: celery -A config worker --loglevel=info --concurrency=1
