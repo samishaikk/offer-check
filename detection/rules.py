@@ -14,7 +14,6 @@ POINTS = {
     "URGENCY": 10,
     "UPI_ID_PRESENT": 10,
     "CHAT_REDIRECT": 10,
-    "CHAT_REDIRECT": 10,
     "LOOKALIKE_DOMAIN": 30,
     "FREE_EMAIL_CLAIMS_COMPANY": 20,
     "OFFICIAL_DOMAIN_MATCH": -20,
@@ -22,6 +21,9 @@ POINTS = {
     "NEW_DOMAIN": 15,
     "NO_MX_RECORD": 10,
     "BLOCKLISTED_ENTITY": 40,
+    "FAKE_DOCUMENTS": 40,
+    "PROXY_INTERVIEW": 40,
+    "MONEY_MULE": 40,
 }
 
 
@@ -59,15 +61,17 @@ def _first_unnegated(pattern: re.Pattern, text: str) -> re.Match | None:
     return None
 
 
-# text rules 
+# text rules
 
 FEE_RE = re.compile(
     r"\b(registration|training|joining|security|processing|verification|documentation|"
-    r"onboarding|refundable|application|kit|id card|laptop)\s+"
+    r"onboarding|refundable|application|kit|id card|laptop|"
+    r"enrol(?:l)?ment|mentor(?:ship)?|course|certificate|certification|internship|admission)\s+"
     r"(fee|fees|charge|charges|deposit|amount)\b"
     r"|\brefundable\s+deposit\b"
     r"|\bpay\b[^.!?]{0,40}\bto\s+(confirm|secure|book|reserve)\b"
-    r"|\brequired\s+to\s+pay\b|\bcharges\s+applicable\b",
+    r"|\brequired\s+to\s+pay\b"
+    r"|\b(charge|charges|fee|fees)\s+(?:\w+\s+){0,2}appl(?:y|ies|icable)\b",
     re.IGNORECASE,
 )
 
@@ -75,7 +79,9 @@ TASK_RE = re.compile(
     r"\blik(e|ing)\s+(youtube\s+)?videos\b|\brat(e|ing)\s+(hotels|restaurants|products|movies)\b"
     r"|\b(prepaid|simple|online)\s+tasks?\b|\btask[- ]based\b"
     r"|\bsubscribe\s+(to\s+)?(youtube\s+)?channels?\b|\bgoogle\s+(maps?\s+)?reviews?\b"
-    r"|\b(daily|per\s+day)\s+(earning|income|payout)s?\b",
+    r"|\b(daily|per\s+day)\s+(earning|income|payout)s?\b"
+    r"|\bearn\b[^.!?\n]{0,40}\b(daily|per\s+day|every\s+day)\b"
+    r"|\bwelcome\s+bonus\b",
     re.IGNORECASE,
 )
 
@@ -86,11 +92,16 @@ NO_INTERVIEW_RE = re.compile(
     re.IGNORECASE,
 )
 
+# "₹2,500 per day", "Rs 500/hour", "₹3,000 to ₹8,000 daily", "₹20,000/week"
 PAY_RATE_RE = re.compile(
-    r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*)\s*(?:/-)?\s*(?:per|/|a|every)\s*(day|hour|hr|task)\b",
+    r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*)"
+    r"(?:\s*(?:-|–|to)\s*(?:₹|rs\.?|inr)?\s*\d[\d,]*)?"
+    r"\s*(?:/-)?\s*"
+    r"(?:(?:per|/|a|every)\s*(day|hour|hr|task|week)\b|(daily|weekly)\b)",
     re.IGNORECASE,
 )
-PAY_LIMITS = {"day": 2000, "hour": 500, "hr": 500, "task": 100}
+PAY_LIMITS = {"day": 2000, "hour": 500, "hr": 500, "task": 100, "week": 10000}
+UNIT_WORDS = {"daily": "day", "weekly": "week"}
 
 DOCS_RE = re.compile(
     r"\b(send|share|submit|upload|provide|whatsapp)\b[^.!?]{0,40}"
@@ -102,13 +113,39 @@ URGENCY_RE = re.compile(
     r"\bwithin\s+\d+\s*(hours|hrs|minutes|mins)\b|\btoday\s+itself\b"
     r"|\blimited\s+(seats|slots|vacancies|offer)\b|\blast\s+date\s+(is\s+)?today\b"
     r"|\boffer\s+expires\b|\bhurry\b|\bact\s+fast\b"
-    r"|\btoday\s+at\s+\d|\bfinal\s+batch\b|\blast\s+opportunity\b",
+    r"|\btoday\s+at\s+\d|\bfinal\s+batch\b|\blast\s+opportunity\b"
+    r"|\b(slots|seats|vacancies)\s+(are\s+)?(limited|filling\s+fast)\b"
+    r"|\b(reply|respond|confirm|pay|join)\s+(immediately|asap|urgently)\b",
     re.IGNORECASE,
 )
 
 CHAT_RE = re.compile(
     r"\bjoin\s+(our\s+)?(telegram|whatsapp)\b|\bt\.me/|\bchat\.whatsapp\.com\b|\bwa\.me/"
-    r"|\b(telegram|whatsapp)\s+(group|channel)\b|\bcontact\s+(us\s+)?(on|via)\s+telegram\b",
+    r"|\b(telegram|whatsapp)\s+(group|channel)\b|\bcontact\s+(us\s+)?(on|via)\s+telegram\b"
+    r"|\b(message|text|ping|contact|reach|connect\s+with)\s+(us|me)\s+(on|via|at)\s+(whatsapp|telegram)\b"
+    r"|\bwhatsapp\s+(us|me)\b",
+    re.IGNORECASE,
+)
+
+# selling fake work documents: "Experience letter provided for year gap"
+FAKE_DOCS_RE = re.compile(
+    r"\b(experience|relieving)\s+letters?\b[^.]{0,80}\b(year|career)\s+gap\b"
+    r"|\b(year|career)\s+gap\b[^.]{0,80}\b(experience|relieving)\s+letters?\b"
+    r"|\b(bgv|background\s+verification)\s+support\b",
+    re.IGNORECASE,
+)
+
+# interviewing as someone else: "attend interviews on their behalf"
+PROXY_RE = re.compile(
+    r"\binterviews?\b[^.]{0,40}\bon\s+(their|his|her|someone'?s)\s+behalf\b"
+    r"|\b(using|use)\s+(the\s+)?(personal\s+(information|details)|identit(y|ies)|profiles?)\s+of\b",
+    re.IGNORECASE,
+)
+
+# moving money for someone: "keep ₹20,000 and transfer the remaining"
+MULE_RE = re.compile(
+    r"\b(transfer|send|forward)\s+the\s+(rest|remaining|balance)\b"
+    r"|\b(receive|accept)\s+(payments?|money|funds)\s+(in|into|on)\s+your\s+(bank\s+)?account\b",
     re.IGNORECASE,
 )
 
@@ -131,7 +168,8 @@ def no_interview(ctx: ScanContext) -> SignalHit | None:
 def unrealistic_pay(ctx: ScanContext) -> SignalHit | None:
     for m in PAY_RATE_RE.finditer(ctx.text):
         amount = int(m.group(1).replace(",", ""))
-        if amount >= PAY_LIMITS[m.group(2).lower()]:
+        unit = m.group(2) or UNIT_WORDS[m.group(3).lower()]
+        if amount >= PAY_LIMITS[unit.lower()]:
             return _hit("UNREALISTIC_PAY", m.group())
     return None
 
@@ -156,7 +194,22 @@ def chat_redirect(ctx: ScanContext) -> SignalHit | None:
     return _hit("CHAT_REDIRECT", _around(ctx.text, m.start(), m.end())) if m else None
 
 
-#  company and domain rules 
+def fake_documents(ctx: ScanContext) -> SignalHit | None:
+    m = FAKE_DOCS_RE.search(ctx.text)
+    return _hit("FAKE_DOCUMENTS", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+def proxy_interview(ctx: ScanContext) -> SignalHit | None:
+    m = PROXY_RE.search(ctx.text)
+    return _hit("PROXY_INTERVIEW", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+def money_mule(ctx: ScanContext) -> SignalHit | None:
+    m = MULE_RE.search(ctx.text)
+    return _hit("MONEY_MULE", _around(ctx.text, m.start(), m.end())) if m else None
+
+
+#  company and domain rules
 
 FREE_EMAIL_DOMAINS = {
     "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "ymail.com", "outlook.com",
@@ -166,9 +219,7 @@ MULTI_PART_SUFFIXES = (".co.in", ".org.in", ".net.in", ".firm.in", ".gen.in", ".
 
 
 def _is_official(domain: str, company: CompanyInfo) -> bool:
-    
     # endswith("." + d), not endswith(d): "faketcs.com" must NOT count as tcs.com
-    
     return any(domain == d or domain.endswith("." + d) for d in company.domains)
 
 
@@ -250,6 +301,7 @@ def official_domain_match(ctx: ScanContext) -> SignalHit | None:
                 return _hit("OFFICIAL_DOMAIN_MATCH", f"{entity.raw} is an official {company.name} address")
     return None
 
+
 # Hiring platforms that big companies really send from (e.g. "Accenture Careers" <accenture@myworkday.com>)
 
 HIRING_PLATFORMS = {
@@ -267,7 +319,7 @@ def sender_name_impersonation(ctx: ScanContext) -> SignalHit | None:
     for m in FROM_HEADER_RE.finditer(ctx.text):
         display, address, domain = m.group(1).strip(), m.group(2), m.group(3).lower()
         if domain in FREE_EMAIL_DOMAINS or _is_hiring_platform(domain):
-            continue  # free email has its own rule; ATS platforms are legitimate
+            continue  
         for company in ctx.known_companies:
             named = any(re.search(rf"\b{re.escape(a)}\b", display.lower()) for a in company.aliases)
             if named and not _is_official(domain, company):
@@ -277,9 +329,9 @@ def sender_name_impersonation(ctx: ScanContext) -> SignalHit | None:
                 )
     return None
 
-# domain lookup rules - data from the DomainInfo
 
 NEW_DOMAIN_DAYS = 90
+
 
 def new_domain(ctx: ScanContext) -> SignalHit | None:
     for info in ctx.domain_info:
@@ -301,6 +353,7 @@ def blocklisted_entity(ctx: ScanContext) -> SignalHit | None:
             return _hit("BLOCKLISTED_ENTITY", f"{entity.raw} was reported as a scam by other users")
     return None
 
+
 Rule = Callable[[ScanContext], SignalHit | None]
 
 RULES: list[Rule] = [
@@ -312,6 +365,9 @@ RULES: list[Rule] = [
     urgency,
     upi_id_present,
     chat_redirect,
+    fake_documents,
+    proxy_interview,
+    money_mule,
     lookalike_domain,
     free_email_claims_company,
     official_domain_match,
@@ -320,6 +376,7 @@ RULES: list[Rule] = [
     no_mx_record,
     blocklisted_entity,
 ]
+
 
 def run_rules(ctx: ScanContext) -> list[SignalHit]:
     return [hit for rule in RULES if (hit := rule(ctx)) is not None]

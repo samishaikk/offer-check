@@ -21,6 +21,9 @@ const SIGNAL_LABELS = {
   URGENCY: "Pressure to act fast",
   UPI_ID_PRESENT: "Contains a UPI ID",
   CHAT_REDIRECT: "Moves you to WhatsApp/Telegram",
+  FAKE_DOCUMENTS: "Sells fake work documents",
+  PROXY_INTERVIEW: "Interview as someone else",
+  MONEY_MULE: "Asks you to move money for them",
   LOOKALIKE_DOMAIN: "Look-alike website",
   FREE_EMAIL_CLAIMS_COMPANY: "Free email claiming a company",
   OFFICIAL_DOMAIN_MATCH: "Official company email",
@@ -81,7 +84,7 @@ async function waitForResult(scanId) {
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text; 
+  if (text !== undefined) node.textContent = text;
   return node;
 }
 

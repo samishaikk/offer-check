@@ -83,3 +83,23 @@ Strong results on the source dataset did not transfer to real Indian scam messag
 shift). The model learned dataset artefacts (spurious correlations) instead of scam
 patterns. A useful model would need labelled Indian messages, far more than the 30 in the
 golden set, which must stay test-only.
+
+## Fresh test set (unseen), v1 rules
+
+17 messages (5 scam, 12 genuine) collected after the rules were frozen. Labels and a reason for each were
+committed before the first run. Run once, offline (text rules only; live RDAP/MX domain checks not included).
+
+| | Result |
+|---|---|
+| Scams caught | **1 / 5** |
+| Genuine messages flagged (false alarms) | **0 / 12** |
+
+What was missed and why:
+- fresh-scam-01 (pay-to-intern): the fee was worded in a way FEE_REQUEST didn't match; only CHAT_REDIRECT fired (10).
+- fresh-scam-02 (sells fake experience letters): no rule for selling fake documents.
+- fresh-scam-04 (proxy interviews using other people's identity): no rule for identity-fraud recruitment.
+- fresh-scam-05 (look-alike domain of a US company): the company list covers only Indian IT employers; domain checks are not part of this offline run.
+- fresh-scam-03 (enrollment fee) was caught as suspicious (35).
+
+Lesson: the dev-set catch rate (9/20) was optimistic. The rules generalise poorly to scam types they were
+not written for, while staying precise (no genuine message flagged in either set).
