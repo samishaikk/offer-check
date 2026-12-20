@@ -9,13 +9,6 @@ Offer Check gives a pasted message a risk score from 0 to 100 and lists the exac
 
 ![High-risk result on the live site](docs/images/LIVE-SITE.png)
 
-## Why not just ask ChatGPT?
-A chatbot reads the wording. Some of the strongest signals are facts it can't see:
-- **Live domain checks**: when the sender's domain was registered (RDAP), whether it can receive email (MX), and whether it is the company's real domain or a look-alike such as `tcs-careers.in`
-- **Community blocklist**: UPI IDs, phone numbers and domains reported by other users, confirmed after 3 independent reports
-- **Same input, same score**: every point has a named reason and evidence
-- **Privacy**: pasted messages are deleted after 30 days, phone numbers and emails are stored only as hashes, and logs never contain message text
-
 ## How it works
 ```mermaid
 flowchart LR
