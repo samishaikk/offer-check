@@ -204,6 +204,14 @@ Each entry: what I decided, why, and what I gave up.
 - A separate job builds the Docker image and runs `manage.py check` plus imports inside it (would have caught the missing `packaging` dependency).
 - CI uses throwaway env values; real secrets live only in .env locally and in the host's secret settings.
 
+54. **Hosted on an Oracle Cloud Always Free VM with Docker Compose** — free PaaS plans have no free background worker and expire their databases; one VM runs the same images as local Docker.
+55. **Caddy as reverse proxy** — automatic HTTPS; only Caddy publishes ports, Postgres/Redis/gunicorn stay inside Docker's network.
+56. **Real client IP: trust only the hop Caddy adds (NUM_PROXIES=1)** — otherwise a client could fake X-Forwarded-For and dodge rate limits.
+57. **HTTPS settings behind one flag, /health exempt from the redirect** — Docker's internal health check uses plain http.
+58. **Production secrets only in .env.prod on the server** — chmod 600, not in git, not in the image.
+59. **check --deploy: 2 HSTS warnings left on purpose** — includeSubDomains does nothing for a site that is itself a DuckDNS subdomain, and preload needs an owned domain plus a 1-year commitment. Revisit if the app moves to its own domain.
+60. **Low-memory overrides for the 1 GB VM** (docker-compose.micro.yml: 1 gunicorn worker, Celery concurrency 1, 2 GB swap) — Oracle's free Arm shape was out of capacity in Hyderabad; all 7 containers run with ~440 MB still free.
+
 ---
 
 # Problems I hit
