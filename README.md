@@ -63,8 +63,15 @@ Details and every miss: [docs/EVALUATION.md](docs/EVALUATION.md)
 - **Lookups that can't hurt the app**: 3-second timeouts, they never raise, 7-day cache (10 minutes for failures). A repeat domain check went from 1.9 s to 2 ms.
 - **Abuse protection**: per-IP rate limits that trust only the address added by the proxy, so `X-Forwarded-For` can't be faked, plus a Telegram flood limit
 - **Production**: one Docker image for web, worker, Beat and bot, running as a non-root user; Caddy for automatic HTTPS; `/health` checks the database and Redis; deployed on an Oracle Cloud free VM (1 GB RAM, all 7 containers) and survives a reboot
-- **Tests and CI**: 240 tests at <COV>% coverage against real Postgres 16 and Redis 7 in GitHub Actions, plus a Docker build and smoke test; a test fails the build if any signal is missing its label on the web page or in the bot
-- 62 written decisions with reasons: [DECISIONS.md](DECISIONS.md)
+- **Tests and CI**: 240 tests against real Postgres 16 and Redis 7 in GitHub Actions, plus a Docker build and smoke test; a test fails the build if any signal is missing its label on the web page or in the bot
+- Key decisions and known limits: [DECISIONS.md](DECISIONS.md)
+
+## Problems I hit
+- **pip installed into the wrong Python.** A half-failed `pip install --upgrade pip` on Windows left a broken leftover folder, and plain `pip` then pointed at my old Python 3.9. I deleted it, and now I always use `python -m pip`.
+- **Django connected to the wrong database.** A Postgres installed on Windows already used port 5432, so Django hit that one and failed to log in. I moved the Docker Postgres to 5433.
+- **The first Docker build failed twice.** `requirements.txt` was a 242-line `pip freeze` with TensorFlow in it, so I rewrote it with direct dependencies only. Then Celery crashed, because one of its libraries needs `packaging` without listing it, so I added it myself.
+- **The live database rejected the password.** The Postgres volume had been created earlier with an old password, and Postgres only sets the password when the volume is first created. I removed only that volume and kept the HTTPS certificate volume.
+- **The rules missed most new scams.** On messages it had never seen, v1 caught 1 of 5. I kept that number in the README instead of only showing the tuned score.
 
 ## Tech stack
 Python 3.12 · Django 5.2 · Django REST Framework · PostgreSQL 16 · Celery · Redis 7 · Telegram Bot API · HTML/CSS/JavaScript · Docker · Caddy · GitHub Actions · Pytest · Oracle Cloud · Linux
@@ -115,7 +122,7 @@ The worker log shows the scan id, score and timing, never the message itself:
 ![Worker log](docs/images/docker-worker.png)
 
 ## Deployment
-The live site runs `docker-compose.prod.yml` on an Oracle Cloud Always Free VM: Caddy (automatic HTTPS) in front of gunicorn, with Postgres and Redis reachable only inside Docker's network. Secrets live only in `.env.prod` on the server. The reasons for each choice are in [DECISIONS.md](DECISIONS.md), entries 54–60.
+The live site runs `docker-compose.prod.yml` on an Oracle Cloud Always Free VM: Caddy (automatic HTTPS) in front of gunicorn, with Postgres and Redis reachable only inside Docker's network. Secrets live only in `.env.prod` on the server.
 
 ## Privacy
 - Pasted messages are deleted after 30 days by a daily Celery Beat task. Scores and signals are kept.
